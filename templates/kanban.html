@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JiraLite - Tablero Kanban</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <style>
+        body {
+            background-color: #f4f7f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .kanban-column-container {
+            min-height: 80vh;
+            border-radius: 10px;
+            background-color: #ebedef;
+            padding: 10px;
+        }
+
+        .ticket-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .ticket-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12) !important;
+        }
+
+        /* Indicadores de prioridad a la izquierda */
+        .priority-critica {
+            border-left: 5px solid #dc3545 !important;
+        }
+
+        .priority-alta {
+            border-left: 5px solid #ffc107 !important;
+        }
+
+        .priority-media {
+            border-left: 5px solid #0dcaf0 !important;
+        }
+
+        .priority-baja {
+            border-left: 5px solid #198754 !important;
+        }
+
+        .status-header {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #6c757d;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container-fluid py-4">
+        <header
+            class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-4 border-bottom bg-white p-3 rounded shadow-sm">
+            <div class="d-flex align-items-center">
+                <span class="fs-4 fw-bold text-primary">JiraLite</span>
+                <span class="ms-3 badge bg-light text-dark border">Monterrey Node</span>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/exportar" class="btn btn-outline-success">
+                    <i class="bi bi-file-earmark-excel"></i> 📥 Descargar Reporte Excel
+                </a>
+                <a href="/nuevo_ticket" class="btn btn-primary">
+                    + Nuevo Ticket
+                </a>
+            </div>
+        </header>
+
+        <div class="row mb-5">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h6 class="card-title fw-bold mb-3 text-secondary">Distribución de Estados</h6>
+                        <div style="height: 200px;">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center justify-content-center bg-light">
+                        <div class="text-center text-muted">
+                            <p class="mb-0 italic">Resumen de actividad semanal del equipo de soporte.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row flex-nowrap overflow-auto g-3 pb-4" id="kanban-board">
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+
+    <script>
+        // Configuración de Colores y Estados
+        const ESTADOS = ['Abierto', 'En Progreso', 'Resuelto', 'Cerrado'];
+        const COLORES_PRIORIDAD = {
+            'Crítica': 'priority-critica',
+            'Alta': 'priority-alta',
+            'Media': 'priority-media',
+            'Baja': 'priority-baja'
+        };
+
+        // Función para cargar los gráficos
+        async function initCharts() {
+            try {
+                const response = await fetch('/api/stats/status');
+                const data = await response.json();
+                const ctx = document.getElementById('statusChart').getContext('2d');
+
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: data,
+                    options: {
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } }
+                        },
+                        cutout: '70%'
+                    }
+                });
+            } catch (e) { console.error("Error cargando gráfica:", e); }
+        }
+
+        // Función principal para construir el tablero
+        async function buildBoard() {
+            try {
+                const response = await fetch('/api/tickets');
+                const boardData = await response.json();
+                const boardEl = document.getElementById('kanban-board');
+
+                boardEl.innerHTML = ''; // Limpiar tablero
+
+                ESTADOS.forEach(estado => {
+                    const colDiv = document.createElement('div');
+                    colDiv.className = 'col-12 col-md-4 col-lg-3';
+
+                    const columnTitle = estado.replace(/\s+/g, '');
+                    const tickets = boardData[estado] || [];
+
+                    colDiv.innerHTML = `
+                    <div class="kanban-column-container shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+                            <span class="status-header fw-bold">${estado}</span>
+                            <span class="badge bg-white text-dark border-0 shadow-sm">${tickets.length}</span>
+                        </div>
+                        <div id="container-${columnTitle}" class="ticket-list" style="min-height: 100px;">
+                            </div>
+                    </div>
+                `;
+                    boardEl.appendChild(colDiv);
+
+                    const listContainer = document.getElementById(`container-${columnTitle}`);
+
+                    tickets.forEach(ticket => {
+                        const priorityClass = COLORES_PRIORIDAD[ticket.prioridad] || '';
+                        // Dentro de tickets.forEach en kanban.html:
+                        const card = document.createElement('div');
+                        card.className = `card ticket-card mb-3 border-0 shadow-sm ${priorityClass}`;
+                        // Al hacer clic, redirigir al formulario de edición
+                        card.onclick = () => { window.location.href = `/editar_ticket/${ticket.id}`; };
+
+                        card.innerHTML = `
+                            <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="text-muted small fw-bold">#${ticket.id}</span>
+                                <span class="badge bg-light text-secondary border-0" style="font-size: 0.65rem;">${ticket.prioridad}</span>
+                            </div>
+                            <h6 class="card-title text-dark mb-2" style="font-size: 0.95rem;">${ticket.titulo}</h6>
+                            <div class="d-flex justify-content-end align-items-center">
+                                <small class="text-muted" style="font-size: 0.7rem;">${ticket.fecha}</small>
+                            </div>
+                        </div>
+                    `;
+                        listContainer.appendChild(card);
+                    });
+                });
+            } catch (e) { console.error("Error construyendo tablero:", e); }
+        }
+
+        // Ejecución inicial
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            buildBoard();
+        });
+    </script>
+</body>
+
+</html>

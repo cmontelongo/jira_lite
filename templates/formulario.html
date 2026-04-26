@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuevo Ticket - JiraLite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .card-custom {
+            border-radius: 15px;
+            border: none;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #495057;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+
+                <div class="mb-3">
+                    <a href="/" class="btn btn-link text-decoration-none text-secondary p-0">
+                        <strong>← Volver al Tablero</strong>
+                    </a>
+                </div>
+
+                <div class="card shadow-sm card-custom">
+                    <div class="card-body p-4 p-md-5">
+
+                        <div class="text-center mb-4">
+                            <h2 class="fw-bold text-dark">Captura de Issue</h2>
+                            <p class="text-muted small">Registra el problema detectado para seguimiento del equipo.</p>
+                        </div>
+
+                        <form action="/nuevo_ticket" method="POST">
+
+                            <div class="mb-4">
+                                <label for="titulo" class="form-label">Título del Incidente</label>
+                                <input type="text" id="titulo" name="titulo" class="form-control form-control-lg"
+                                    placeholder="Ej: Error en carga de archivo Mirakl" required>
+                                <div class="form-text">Resume el problema en pocas palabras.</div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="prioridad" class="form-label">Prioridad</label>
+                                <select id="prioridad" name="prioridad" class="form-select form-select-lg">
+                                    <option value="Baja">Baja (Mejora/Duda)</option>
+                                    <option value="Media" selected>Media (Funcionalidad parcial)</option>
+                                    <option value="Alta">Alta (Falla en proceso clave)</option>
+                                    <option value="Crítica">Crítica (Sistema bloqueado)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="descripcion" class="form-label">Descripción Detallada</label>
+                                <textarea id="descripcion" name="descripcion" class="form-control" rows="5"
+                                    placeholder="Describe los pasos para reproducir el error o el impacto observado..."></textarea>
+                            </div>
+
+                            <hr class="my-4 text-muted">
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                                    Guardar Ticket y Notificar
+                                </button>
+                                <a href="/" class="btn btn-light btn-lg text-muted">
+                                    Cancelar
+                                </a>
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <small class="text-muted">JiraLite v1.0 - Monterrey, NL.</small>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+</body>
+
+</html>
